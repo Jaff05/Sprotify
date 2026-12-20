@@ -416,7 +416,7 @@ body:not(.is-playing) .eq i{animation-play-state:paused}
   .pill-btn span{display:none}
   .pill-btn{width:40px;padding:0;justify-content:center}
   .player{grid-template-columns:minmax(0,1fr) auto;padding:0 12px;background:#121212}
-  .np-right,#shuffleBtn,#repeatBtn{display:none}
+  .np-right,#shuffleBtn,#repeatBtn,#smartBtn{display:none}
   .np-center{width:auto}
   .controls{gap:8px}
   .seek-row{position:absolute;left:0;right:0;top:-8px}
@@ -612,6 +612,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
       <button class="play-btn toggle-play" id="playBtn" title="Spela (mellanslag)"><span class="i-play"><i data-ic="play" data-s="18"></i></span><span class="i-pause"><i data-ic="pause" data-s="18"></i></span></button>
       <button class="ctl" id="nextBtn" title="Nästa"><i data-ic="next" data-s="20"></i></button>
       <button class="ctl" id="repeatBtn" title="Upprepa (R)"><span class="i-rep"><i data-ic="repeat" data-s="18"></i></span><span class="i-rep1"><i data-ic="repeat1" data-s="18"></i></span></button>
+      <button class="ctl" id="smartBtn" title="Smart uppspelning (A)"><i data-ic="smart" data-s="18"></i></button>
     </div>
     <div class="seek-row">
       <span class="time" id="curTime">0:00</span>
@@ -776,6 +777,7 @@ const P = {
   edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  smart:'M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.95 2.55L22.5 16.5l-2.55.95L19 20l-.95-2.55L15.5 16.5l2.55-.95L19 13zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8-1.8-.7 1.8-.7L5 15z',
   queue:'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 0 0 16 14c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
   chev:'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z', check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   speaker:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z'
@@ -789,7 +791,7 @@ const state = {
   tracks: [], playlists: [], loaded: false,
   view: 'home', plId: null, search: '',
   currentTrackId: null, queue: [], baseQueue: [], queueIndex: -1, source: null,
-  isPlaying: false, shuffle: store.get('sp_shuffle', false), repeat: store.get('sp_repeat', 'off'),
+  isPlaying: false, shuffle: store.get('sp_shuffle', false), repeat: store.get('sp_repeat', 'off'), smart: store.get('sp_smart', true),
   volume: store.get('sp_vol', 0.8), muted: false,
 };
 const audio = $('audio');
@@ -1125,6 +1127,7 @@ function syncPlayingUI() {
 }
 function syncModesUI() {
   $('shuffleBtn').classList.toggle('active', state.shuffle);
+  $('smartBtn').classList.toggle('active', state.smart);
   document.querySelectorAll('[data-act="shuffle"]').forEach(b => b.classList.toggle('active', state.shuffle));
   const r = $('repeatBtn'); r.classList.toggle('active', state.repeat !== 'off'); r.classList.toggle('one', state.repeat === 'one');
   r.title = { off: 'Upprepa (R)', all: 'Upprepa en (R)', one: 'Upprepa av (R)' }[state.repeat];
@@ -1211,10 +1214,24 @@ function nextTrack(auto = false) {
   let ni = state.queueIndex + 1;
   if (ni >= state.queue.length) {
     if (state.repeat === 'all' || !auto) ni = 0;
-    else { state.isPlaying = false; audio.currentTime = 0; syncPlayingUI(); return; }
+    else {
+      const sid = state.smart && pickSmart();
+      if (sid) { state.queue.push(sid); state.baseQueue.push(sid); toast('Smart: ' + (getTrack(sid).title || 'nästa låt')); }
+      else { state.isPlaying = false; audio.currentTime = 0; syncPlayingUI(); return; }
+    }
   }
   state.queueIndex = ni; loadTrack(state.queue[ni]);
 }
+// Picks a library track not yet in the queue: same artist > same playlist > anything; random within the best group.
+function pickSmart() {
+  const cur = getTrack(state.currentTrackId); if (!cur) return null;
+  const pool = state.tracks.filter(t => !state.queue.includes(t.id));
+  if (!pool.length) return null;
+  const score = t => (t.artist && t.artist === cur.artist ? 2 : 0) + (t.playlists && t.playlists === cur.playlists ? 1 : 0);
+  const best = Math.max(...pool.map(score)), top = pool.filter(t => score(t) === best);
+  return top[Math.random() * top.length | 0].id;
+}
+function toggleSmart() { state.smart = !state.smart; store.set('sp_smart', state.smart); syncModesUI(); toast(state.smart ? 'Smart uppspelning: på' : 'Smart uppspelning: av'); }
 function prevTrack() {
   if (!state.queue.length) return;
   if (audio.currentTime > 3) { audio.currentTime = 0; return; }
@@ -1750,7 +1767,7 @@ function setupEvents() {
 
   // player
   $('playBtn').onclick = togglePlay; $('nextBtn').onclick = () => nextTrack(); $('prevBtn').onclick = prevTrack;
-  $('shuffleBtn').onclick = toggleShuffle; $('repeatBtn').onclick = cycleRepeat; $('muteBtn').onclick = toggleMute;
+  $('shuffleBtn').onclick = toggleShuffle; $('repeatBtn').onclick = cycleRepeat; $('smartBtn').onclick = toggleSmart; $('muteBtn').onclick = toggleMute;
   $('lyricsBtn').onclick = () => toggleOverlay('lyrics'); $('npBtn').onclick = () => toggleOverlay('np');
   $('nowThumb').onclick = () => toggleOverlay('np'); $('npLyricsBtn').onclick = () => openOverlay('lyrics');
   document.querySelectorAll('[data-close-ov]').forEach(b => b.onclick = () => closeOverlays());
@@ -1824,6 +1841,7 @@ function setupEvents() {
       case 'f': case 'F': toggleOverlay('np'); break;
       case 's': case 'S': toggleShuffle(); break;
       case 'r': case 'R': cycleRepeat(); break;
+      case 'a': case 'A': toggleSmart(); break;
       case '/': e.preventDefault(); $('searchInput').focus(); break;
     }
   });
