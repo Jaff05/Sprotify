@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script><!-- reserv-CDN om jsdelivr är blockerat -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><circle cx=%2216%22 cy=%2216%22 r=%2216%22 fill=%22%231ed760%22/><rect x=%228%22 y=%2212%22 width=%223%22 height=%228%22 rx=%221.5%22/><rect x=%2212.5%22 y=%229%22 width=%223%22 height=%2214%22 rx=%221.5%22/><rect x=%2217%22 y=%2211%22 width=%223%22 height=%2210%22 rx=%221.5%22/><rect x=%2221.5%22 y=%2213%22 width=%223%22 height=%226%22 rx=%221.5%22/></svg>">
 <style>
 :root{
@@ -612,7 +613,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
       <h1>Välkommen<br>tillbaka</h1>
       <p>Dina spellistor väntar där du lämnade dem. Nålen ligger redan på skivan.</p>
     </div>
-    <form class="login-card" id="loginForm" autocomplete="on">
+    <form class="login-card" id="loginForm" autocomplete="on" onsubmit="return false">
       <span class="login-kicker">Logga in</span>
       <h2>Lås upp ditt bibliotek</h2>
       <label for="passInput">Lösenord</label>
@@ -852,7 +853,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
 /* ═════════════ SUPABASE ═════════════ */
 const supabaseUrl = "https://zsgvkgiakfadrlhfjhjv.supabase.co";
 const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZ3ZrZ2lha2ZhZHJsaGZqaGp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMzE2NTUsImV4cCI6MjA5NTkwNzY1NX0.etPjB4_FrMQqRxfOPOrHmqpLyMYla3rO_xBVt-c0FFM";
-const sb = supabase.createClient(supabaseUrl, supabaseKey);
+const sb = window.supabase ? supabase.createClient(supabaseUrl, supabaseKey) : null; // null => checkPassword visar "Kunde inte nå servern"
 
 /* ═════════════ HELPERS ═════════════ */
 const $ = id => document.getElementById(id);
@@ -1001,6 +1002,7 @@ async function checkPassword(e) {
   if (!input.value) return;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; err.textContent = '';
   try {
+    if (!sb) throw new Error('supabase-js laddades inte');
     const { data, error } = await sb.from('secrets').select('value').eq('key', 'app_password').single();
     if (error) throw error;
     if (data && input.value === data.value) {
