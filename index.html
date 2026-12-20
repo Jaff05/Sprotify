@@ -726,6 +726,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
     <div class="set-sec">
       <h3>Uppspelning</h3>
       <label class="set-row"><span>Crossfade<small id="xfVal">Av</small></span><input type="range" id="setXfade" min="0" max="8" step="1"></label>
+      <label class="set-row"><span>Hastighet<small id="rateVal">1×</small></span><input type="range" id="setRate" min="0.5" max="2" step="0.05"></label>
       <div class="set-row"><span>Sovtimer<small id="sleepVal">Av</small></span><div class="chips" id="sleepChips"><button data-sl="0">Av</button><button data-sl="15">15 min</button><button data-sl="30">30 min</button><button data-sl="60">60 min</button><button data-sl="end">Efter låten</button></div></div>
     </div>
     <div class="set-sec">
@@ -884,6 +885,7 @@ const P = {
   queue:'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 0 0 16 14c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
   gear:'M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z',
   chev:'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z', check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  link:'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
   speaker:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z'
 };
 const ic = (n, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -898,7 +900,7 @@ const state = {
   isPlaying: false, shuffle: store.get('sp_shuffle', false), repeat: store.get('sp_repeat', 'off'), smart: store.get('sp_smart', true),
   volume: store.get('sp_vol', 0.8), muted: false,
 };
-const settings = Object.assign({ lang: 'sv', xfade: 0, eq: [0, 0, 0, 0, 0], viz: 'bars', karaoke: true }, store.get('sp_settings', {}));
+const settings = Object.assign({ lang: 'sv', xfade: 0, eq: [0, 0, 0, 0, 0], viz: 'bars', karaoke: true, rate: 1 }, store.get('sp_settings', {}));
 const saveSettings = () => store.set('sp_settings', settings);
 const audio = $('audio');
 const durations = new Map();
@@ -1016,6 +1018,7 @@ async function load() {
     state.playlists = pl.data || []; state.tracks = tr.data || [];
   } catch (e) { console.error(e); toast('Kunde inte ladda biblioteket', 'err'); }
   state.loaded = true; renderAll();
+  if (!openFromHash()) restoreResume();
   subscribeRealtime();
 }
 
@@ -1256,7 +1259,7 @@ function onScroll() {
 }
 
 /* ═════════════ PLAYBACK ═════════════ */
-let actx = null, analyser = null, freq = null, eqNodes = [];
+let actx = null, analyser = null, freq = null, eqNodes = [], boost = null;
 const EQ_F = [60, 250, 1000, 4000, 12000];
 const setEq = (i, db) => { settings.eq[i] = db; if (eqNodes[i]) eqNodes[i].gain.setTargetAtTime(db, actx.currentTime, .05); };
 function setupGraph() {
@@ -1267,19 +1270,23 @@ function setupGraph() {
     const src = actx.createMediaElementSource(audio);
     analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .8;
     eqNodes = EQ_F.map((f, i) => { const b = actx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === EQ_F.length - 1 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; b.gain.value = settings.eq[i] || 0; return b; });
-    eqNodes.reduce((a, b) => (a.connect(b), b), src).connect(analyser); analyser.connect(actx.destination);
+    boost = actx.createGain(); boost.gain.value = boostVol();
+    eqNodes.reduce((a, b) => (a.connect(b), b), src).connect(boost); boost.connect(analyser); analyser.connect(actx.destination);
     freq = new Uint8Array(analyser.frequencyBinCount);
     if (actx.state === 'suspended') actx.resume();
   } catch (e) { console.warn('Visualizer ej tillgänglig', e); analyser = null; }
 }
-const targetVol = () => state.muted ? 0 : state.volume;
+// Volume has no upper limit: <audio> handles 0–1 (and fades), the boost GainNode handles everything above 1.
+const targetVol = () => state.muted ? 0 : Math.min(state.volume, 1);
+const boostVol = () => Math.max(state.volume, 1);
+const volToP = v => v / (v + 1), pToVol = p => p >= .999 ? 999 : p / (1 - p); // bar: middle = 100 %, right end = 99 900 %
 let fadeTok = 0, xfadeIn = 0, xfading = false;
 // Crossfade: the outgoing song keeps playing in a throwaway <audio> (outside the EQ graph) while the main element starts the next one.
 function hasNext() { return state.queueIndex + 1 < state.queue.length || state.repeat === 'all' || (state.smart && state.tracks.some(t => !state.queue.includes(t.id))); }
 function startCrossfade() {
   xfading = true;
   const ms = settings.xfade * 1000, old = new Audio(audio.currentSrc || audio.src);
-  old.currentTime = audio.currentTime; old.volume = audio.volume;
+  old.currentTime = audio.currentTime; old.volume = audio.volume; old.playbackRate = settings.rate;
   const go = () => {
     const v0 = old.volume, t0 = performance.now();
     const iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); old.volume = v0 * (1 - k); if (k >= 1) { clearInterval(iv); old.pause(); old.removeAttribute('src'); } }, 40);
@@ -1337,7 +1344,7 @@ function loadTrack(id, autoplay = true) {
   const t = getTrack(id); if (!t) return;
   state.currentTrackId = id;
   if (corsFallback) audio.removeAttribute('crossorigin');
-  audio.src = t.audio_url;
+  audio.src = t.audio_url; applyRate();
   lastP = -1; lastSec = -1;
   $('seekBar').style.setProperty('--p', 0); $('curTime').textContent = '0:00';
   $('durTime').textContent = durations.has(id) ? fmt(durations.get(id)) : '0:00';
@@ -1394,12 +1401,14 @@ function playNext(id) {
 const seekBy = s => { if (audio.duration) audio.currentTime = clamp(audio.currentTime + s, 0, audio.duration); };
 
 function setVolume(v, save = true) {
-  state.volume = clamp(v, 0, 1); if (state.volume > 0) state.muted = false;
-  fadeTok++; audio.volume = targetVol(); paintVol(); if (save) store.set('sp_vol', state.volume);
+  state.volume = Math.max(0, +v || 0); if (state.volume > 0) state.muted = false;
+  fadeTok++; audio.volume = targetVol(); if (state.volume > 1) setupGraph(); if (boost) boost.gain.setTargetAtTime(boostVol(), actx.currentTime, .02); paintVol(); if (save) store.set('sp_vol', state.volume);
 }
+// above 100 % each step is ×1.25, so you can keep climbing forever
+const volStep = d => setVolume(d > 0 ? (state.volume < 1 ? Math.min(1, state.volume + .05) : state.volume * 1.25) : (state.volume > 1 ? Math.max(1, state.volume * .8) : state.volume - .05));
 function toggleMute() { state.muted = !state.muted; if (!state.muted && state.volume === 0) state.volume = .5; fadeTok++; audio.volume = targetVol(); paintVol(); }
 function paintVol() {
-  const v = targetVol(); $('volBar').style.setProperty('--p', v);
+  const v = state.muted ? 0 : state.volume; $('volBar').style.setProperty('--p', volToP(v)); $('volBar').title = Math.round(v * 100) + ' %';
   $('muteBtn').innerHTML = ic(v === 0 ? 'mute' : v < .5 ? 'volLow' : 'volHigh', 18);
 }
 
@@ -1638,6 +1647,33 @@ function closeOverlays(silent) {
 
 /* ═════════════ MAIN LOOP ═════════════ */
 let lastP = -1, lastSec = -1;
+// Saved once a second so a reload picks up the same song, spot and queue.
+function saveResume() {
+  if (!state.currentTrackId) return;
+  store.set('sp_resume', { id: state.currentTrackId, t: audio.currentTime, q: state.queue, bq: state.baseQueue, i: state.queueIndex, src: state.source });
+}
+function restoreResume() {
+  const r = store.get('sp_resume', null); if (!r || !getTrack(r.id)) return false;
+  const ok = id => !!getTrack(id);
+  state.queue = (r.q || []).filter(ok); state.baseQueue = (r.bq || []).filter(ok); state.source = r.src;
+  state.queueIndex = Math.max(0, state.queue.indexOf(r.id));
+  if (!state.queue.length) { state.queue = [r.id]; state.queueIndex = 0; }
+  loadTrack(r.id, false);
+  audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(r.t || 0, (audio.duration || 1) - 1); }, { once: true });
+  return true;
+}
+/* Share links: #t=<trackId> or #p=<playlistId> */
+function shareLink(kind, id) {
+  const url = location.href.split('#')[0] + '#' + kind + '=' + encodeURIComponent(id);
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Länk kopierad', 'ok'), () => prompt('Kopiera länken:', url));
+}
+function openFromHash() {
+  const m = location.hash.match(/^#([tp])=(.+)$/); if (!m) return false;
+  const id = decodeURIComponent(m[2]); history.replaceState(null, '', location.pathname + location.search);
+  if (m[1] === 'p' && getPl(id)) { go('playlist', id); return true; }
+  if (m[1] === 't' && getTrack(id)) { playList([id], 0, 'single'); toast('Delad låt: ' + (getTrack(id).title || '')); return true; }
+  toast('Länken pekar på något som inte finns', 'err'); return false;
+}
 function frame(t) {
   requestAnimationFrame(frame);
   const d = audio.duration;
@@ -1645,7 +1681,7 @@ function frame(t) {
     const p = audio.currentTime / d;
     if (Math.abs(p - lastP) > .0003) { $('seekBar').style.setProperty('--p', p); lastP = p; }
     const s = Math.floor(audio.currentTime);
-    if (s !== lastSec) { lastSec = s; $('curTime').textContent = fmt(audio.currentTime); $('npCur').textContent = fmt(audio.currentTime); }
+    if (s !== lastSec) { lastSec = s; saveResume(); $('curTime').textContent = fmt(audio.currentTime); $('npCur').textContent = fmt(audio.currentTime); }
   }
   if (d && isFinite(d) && state.isPlaying && !seekDrag) {
     const left = d - audio.currentTime;
@@ -1691,6 +1727,7 @@ function trackMenu(id, x, y, ctx) {
     inPl && { icon: 'minus', label: 'Ta bort från spellistan', fn: () => moveToPlaylist(id, null) },
     { sep: true },
     { icon: 'mic', label: 'Visa låttext', fn: () => { if (state.currentTrackId !== id) playList([id], 0, 'single'); openOverlay('lyrics'); } },
+    { icon: 'link', label: 'Dela länk', fn: () => shareLink('t', id) },
     { icon: 'edit', label: 'Redigera', fn: () => openEditTrack(id) },
     { icon: 'trash', label: 'Ta bort låt', danger: true, fn: () => deleteTrack(id) },
   ].filter(Boolean), x, y);
@@ -1698,10 +1735,11 @@ function trackMenu(id, x, y, ctx) {
 function playlistMenu(id, x, y) {
   showMenu([
     { icon: 'play', label: 'Spela', fn: () => playCollection(id) },
+    id !== 'all' && { icon: 'link', label: 'Dela länk', fn: () => shareLink('p', id) },
     { icon: 'edit', label: 'Redigera detaljer', fn: () => openPlaylistModal(id) },
     { sep: true },
     { icon: 'trash', label: 'Ta bort spellista', danger: true, fn: () => deletePlaylist(id) },
-  ], x, y);
+  ].filter(Boolean), x, y);
 }
 
 /* ═════════════ MUTATIONS ═════════════ */
@@ -1959,8 +1997,8 @@ function setupEvents() {
     onEnd: p => { if (audio.duration) audio.currentTime = p * audio.duration; seekDrag = false; lastP = -1; },
     tip: (p, e) => { const tip = $('seekTip'), r = $('seekBar').getBoundingClientRect(); tip.textContent = fmt(p * (audio.duration || 0)); tip.style.left = (e.clientX - r.left) + 'px'; }
   });
-  makeBar($('volBar'), { onMove: p => setVolume(p, false), onEnd: p => setVolume(p) });
-  $('volBar').addEventListener('wheel', e => { e.preventDefault(); setVolume(state.volume - Math.sign(e.deltaY) * .05); }, { passive: false });
+  makeBar($('volBar'), { onMove: p => setVolume(pToVol(p), false), onEnd: p => setVolume(pToVol(p)) });
+  $('volBar').addEventListener('wheel', e => { e.preventDefault(); volStep(-Math.sign(e.deltaY)); }, { passive: false });
 
   // waveform seek
   const wc = $('waveCanvas'), wp = e => { const r = wc.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
@@ -2017,8 +2055,8 @@ function setupEvents() {
       case ' ': e.preventDefault(); togglePlay(); break;
       case 'ArrowRight': e.preventDefault(); e.shiftKey ? nextTrack() : seekBy(5); break;
       case 'ArrowLeft': e.preventDefault(); e.shiftKey ? prevTrack() : seekBy(-5); break;
-      case 'ArrowUp': e.preventDefault(); setVolume(state.volume + .05); break;
-      case 'ArrowDown': e.preventDefault(); setVolume(state.volume - .05); break;
+      case 'ArrowUp': e.preventDefault(); volStep(1); break;
+      case 'ArrowDown': e.preventDefault(); volStep(-1); break;
       case 'm': case 'M': toggleMute(); break;
       case 'l': case 'L': toggleOverlay('lyrics'); break;
       case 'f': case 'F': toggleOverlay('np'); break;
@@ -2105,8 +2143,11 @@ function paintEq() {
   document.querySelectorAll('#eqPresets button').forEach(b => b.classList.toggle('on', b.dataset.eq === pre));
   $('eqNote').textContent = corsFallback ? 'Equalizern kan inte styra den här ljudfilen (servern tillåter inte ljudanalys).' : '';
 }
+const paintRate = () => { $('rateVal').textContent = (+settings.rate).toFixed(2).replace(/\.?0+$/, '') + '×'; };
+const applyRate = () => { audio.defaultPlaybackRate = audio.playbackRate = settings.rate; };
 function openSettings() {
   $('setLang').value = settings.lang; $('setXfade').value = settings.xfade; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av';
+  $('setRate').value = settings.rate; paintRate();
   $('setKaraoke').checked = settings.karaoke; paintViz(); paintEq(); paintSleep();
   openModal('settingsModal');
 }
@@ -2115,6 +2156,7 @@ function setupSettings() {
   $('eqBands').innerHTML = ['60 Hz', '250 Hz', '1 kHz', '4 kHz', '12 kHz'].map((f, i) => `<label><span class="sl"><input type="range" min="-12" max="12" step="1" data-band="${i}" aria-label="${f}"></span><b></b><span>${f}</span></label>`).join('');
   $('eqBands').addEventListener('input', e => { const i = e.target.dataset.band; if (i == null) return; setEq(+i, +e.target.value); saveSettings(); paintEq(); });
   $('eqPresets').onclick = e => { const b = e.target.closest('[data-eq]'); if (!b) return; EQ_PRE[b.dataset.eq].forEach((v, i) => setEq(i, v)); saveSettings(); paintEq(); };
+  $('setRate').oninput = e => { settings.rate = +e.target.value; applyRate(); paintRate(); saveSettings(); };
   $('setXfade').oninput = e => { settings.xfade = +e.target.value; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av'; saveSettings(); };
   $('sleepChips').onclick = e => { const b = e.target.closest('[data-sl]'); if (b) setSleep(b.dataset.sl); };
   $('setViz').onchange = e => { settings.viz = e.target.value; saveSettings(); paintViz(); };
@@ -2134,7 +2176,7 @@ const EN = {
   'Ingen låt vald':'No song selected','Välj något att spela':'Pick something to play','Nu spelas':'Now playing','Blanda (S)':'Shuffle (S)','Föregående':'Previous','Spela (mellanslag)':'Play (space)','Nästa':'Next','Upprepa (R)':'Repeat (R)','Upprepa av (R)':'Repeat off (R)','Upprepa en (R)':'Repeat one (R)','Upprepa: av (R)':'Repeat: off (R)','Upprepa: alla (R)':'Repeat: all (R)','Upprepa: en låt (R)':'Repeat: one song (R)','Upprepa: av':'Repeat: off','Upprepa: alla':'Repeat: all','Upprepa: en låt':'Repeat: one song','Smart uppspelning (A)':'Smart play (A)','Kö (Q)':'Queue (Q)','Låttext (L)':'Lyrics (L)','Nu spelas – helskärm (F)':'Now playing (F)','Ljud av/på (M)':'Mute (M)','Stäng (Esc)':'Close (Esc)','Stäng':'Close',
   'Låttext':'Lyrics','Helskärm':'Fullscreen','Helskärm (H)':'Fullscreen (H)','Byt visualiserare (V)':'Change visualizer (V)','Staplar':'Bars','Cirkel':'Circle','Partiklar':'Particles',
   'Kö':'Queue','Spelas nu':'Now playing','Näst på tur':'Next up','Ta bort ur kön':'Remove from queue','Kön är tom. Spela något för att fylla den.':'The queue is empty. Play something to fill it.','Inget mer i kön. Smart uppspelning väljer nästa låt.':'Nothing else queued. Smart play will pick the next song.','Inget mer i kön.':'Nothing else queued.',
-  'Inställningar':'Settings','Allmänt':'General','Språk':'Language','Uppspelning':'Playback','Crossfade':'Crossfade','Av':'Off','Sovtimer':'Sleep timer','Efter låten':'After this song','Stoppar efter låten':'Stops after this song','Equalizer':'Equalizer','Platt':'Flat','Bas':'Bass','Röst':'Vocal','Diskant':'Treble','Fest':'Party','Visning':'Display','Visualiserare':'Visualizer','Karaoke-läge':'Karaoke mode','Fyller i synkad text ord för ord':'Fills in synced lyrics word by word','Kortkommandon':'Keyboard shortcuts',
+  'Inställningar':'Settings','Allmänt':'General','Språk':'Language','Uppspelning':'Playback','Crossfade':'Crossfade','Hastighet':'Speed','Dela länk':'Share link','Länk kopierad':'Link copied','Av':'Off','Sovtimer':'Sleep timer','Efter låten':'After this song','Stoppar efter låten':'Stops after this song','Equalizer':'Equalizer','Platt':'Flat','Bas':'Bass','Röst':'Vocal','Diskant':'Treble','Fest':'Party','Visning':'Display','Visualiserare':'Visualizer','Karaoke-läge':'Karaoke mode','Fyller i synkad text ord för ord':'Fills in synced lyrics word by word','Kortkommandon':'Keyboard shortcuts',
   'Mellanslag':'Space','Spela / pausa':'Play / pause','Spola 5 s':'Seek 5 s','Förra / nästa låt':'Previous / next song','Volym':'Volume','Blanda':'Shuffle','Upprepa':'Repeat','Ljud av':'Mute','Byt visualiserare':'Change visualizer','Karaoke':'Karaoke',
   'Equalizern kan inte styra den här ljudfilen (servern tillåter inte ljudanalys).':'The equalizer can\'t control this audio file (the server blocks audio analysis).',
   'Spela':'Play','Spela härnäst':'Play next','Lägg till i spellista':'Add to playlist','Ny spellista…':'New playlist…','Ta bort från spellistan':'Remove from playlist','Visa låttext':'Show lyrics','Redigera':'Edit','Ta bort låt':'Delete song','Redigera detaljer':'Edit details','Ta bort spellista':'Delete playlist','Fler alternativ':'More options','Öppna':'Open',
