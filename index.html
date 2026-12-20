@@ -285,6 +285,12 @@ body:not(.is-playing) .eq i{animation-play-state:paused}
 .bar:hover .bar-tip,.bar.drag .bar-tip{opacity:1}
 .np-right{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .vol{flex:0 0 100px}
+.volwrap{position:relative;display:flex}
+.volpop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:4px;padding:6px 8px;background:var(--elev2);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;white-space:nowrap}
+.volwrap:hover .volpop,.volpop:focus-within{display:flex}
+.volpop::after{content:'';position:absolute;top:100%;left:0;right:0;height:10px}
+.volpop input{width:64px;background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--text);padding:3px 5px;font:inherit;text-align:right}
+.volpop input:focus{outline:none;border-color:var(--green)}
 
 /* ── OVERLAYS ── */
 .overlay{position:fixed;left:0;right:0;top:0;bottom:var(--player-h);z-index:80;opacity:0;visibility:hidden;transform:translateY(30px) scale(.985);overflow:hidden;
@@ -681,7 +687,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
     <button class="ctl" id="queueBtn" title="Kö (Q)"><i data-ic="queue" data-s="18"></i></button>
     <button class="ctl" id="lyricsBtn" title="Låttext (L)"><i data-ic="mic" data-s="18"></i></button>
     <button class="ctl" id="npBtn" title="Nu spelas – helskärm (F)"><i data-ic="expand" data-s="18"></i></button>
-    <button class="ctl" id="muteBtn" title="Ljud av/på (M)"></button>
+    <span class="volwrap"><button class="ctl" id="muteBtn" title="Ljud av/på (M)"></button><label class="volpop">Volym <input id="volInput" type="number" min="0" step="10" aria-label="Volym i procent"> %</label></span>
     <div class="bar vol" id="volBar"><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-thumb"></div></div>
   </div>
 </footer>
@@ -1279,7 +1285,6 @@ function setupGraph() {
 // Volume has no upper limit: <audio> handles 0–1 (and fades), the boost GainNode handles everything above 1.
 const targetVol = () => state.muted ? 0 : Math.min(state.volume, 1);
 const boostVol = () => Math.max(state.volume, 1);
-const volToP = v => v / (v + 1), pToVol = p => p >= .999 ? 999 : p / (1 - p); // bar: middle = 100 %, right end = 99 900 %
 let fadeTok = 0, xfadeIn = 0, xfading = false;
 // Crossfade: the outgoing song keeps playing in a throwaway <audio> (outside the EQ graph) while the main element starts the next one.
 function hasNext() { return state.queueIndex + 1 < state.queue.length || state.repeat === 'all' || (state.smart && state.tracks.some(t => !state.queue.includes(t.id))); }
@@ -1404,11 +1409,9 @@ function setVolume(v, save = true) {
   state.volume = Math.max(0, +v || 0); if (state.volume > 0) state.muted = false;
   fadeTok++; audio.volume = targetVol(); if (state.volume > 1) setupGraph(); if (boost) boost.gain.setTargetAtTime(boostVol(), actx.currentTime, .02); paintVol(); if (save) store.set('sp_vol', state.volume);
 }
-// above 100 % each step is ×1.25, so you can keep climbing forever
-const volStep = d => setVolume(d > 0 ? (state.volume < 1 ? Math.min(1, state.volume + .05) : state.volume * 1.25) : (state.volume > 1 ? Math.max(1, state.volume * .8) : state.volume - .05));
 function toggleMute() { state.muted = !state.muted; if (!state.muted && state.volume === 0) state.volume = .5; fadeTok++; audio.volume = targetVol(); paintVol(); }
 function paintVol() {
-  const v = state.muted ? 0 : state.volume; $('volBar').style.setProperty('--p', volToP(v)); $('volBar').title = Math.round(v * 100) + ' %';
+  const v = state.muted ? 0 : state.volume; $('volBar').style.setProperty('--p', Math.min(v, 1)); if (document.activeElement !== $('volInput')) $('volInput').value = Math.round(v * 100);
   $('muteBtn').innerHTML = ic(v === 0 ? 'mute' : v < .5 ? 'volLow' : 'volHigh', 18);
 }
 
@@ -1997,8 +2000,10 @@ function setupEvents() {
     onEnd: p => { if (audio.duration) audio.currentTime = p * audio.duration; seekDrag = false; lastP = -1; },
     tip: (p, e) => { const tip = $('seekTip'), r = $('seekBar').getBoundingClientRect(); tip.textContent = fmt(p * (audio.duration || 0)); tip.style.left = (e.clientX - r.left) + 'px'; }
   });
-  makeBar($('volBar'), { onMove: p => setVolume(pToVol(p), false), onEnd: p => setVolume(pToVol(p)) });
-  $('volBar').addEventListener('wheel', e => { e.preventDefault(); volStep(-Math.sign(e.deltaY)); }, { passive: false });
+  makeBar($('volBar'), { onMove: p => setVolume(p, false), onEnd: p => setVolume(p) });
+  $('volBar').addEventListener('wheel', e => { e.preventDefault(); setVolume(clamp(state.volume - Math.sign(e.deltaY) * .05, 0, 1)); }, { passive: false });
+  $('volInput').addEventListener('change', e => setVolume(e.target.value / 100));
+  $('volInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
 
   // waveform seek
   const wc = $('waveCanvas'), wp = e => { const r = wc.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
@@ -2055,8 +2060,8 @@ function setupEvents() {
       case ' ': e.preventDefault(); togglePlay(); break;
       case 'ArrowRight': e.preventDefault(); e.shiftKey ? nextTrack() : seekBy(5); break;
       case 'ArrowLeft': e.preventDefault(); e.shiftKey ? prevTrack() : seekBy(-5); break;
-      case 'ArrowUp': e.preventDefault(); volStep(1); break;
-      case 'ArrowDown': e.preventDefault(); volStep(-1); break;
+      case 'ArrowUp': e.preventDefault(); setVolume(clamp(state.volume + .05, 0, 1)); break;
+      case 'ArrowDown': e.preventDefault(); setVolume(clamp(state.volume - .05, 0, 1)); break;
       case 'm': case 'M': toggleMute(); break;
       case 'l': case 'L': toggleOverlay('lyrics'); break;
       case 'f': case 'F': toggleOverlay('np'); break;
