@@ -590,6 +590,10 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
 .login-card small{text-align:center}
 @media (max-width:820px){.login-wrap{grid-template-columns:1fr}.vinyl-stage{right:-45vmin;opacity:.55}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:64px}
+.pass-eye{position:absolute;right:8px;top:8px;height:34px;padding:0 10px;border:0;border-radius:6px;background:none;color:rgba(255,255,255,.6);font-weight:600;font-size:12px;font-family:inherit;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.pass-eye:hover,.pass-eye:focus-visible{color:#fff;background:rgba(255,255,255,.08);outline:none}
 </style>
 </head>
 <body>
@@ -612,7 +616,10 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
       <span class="login-kicker">Logga in</span>
       <h2>Lås upp ditt bibliotek</h2>
       <label for="passInput">Lösenord</label>
-      <input type="password" id="passInput" autocomplete="current-password" autofocus>
+      <div class="pass-wrap">
+        <input type="password" id="passInput" autocomplete="current-password" autofocus>
+        <button type="button" class="pass-eye" id="passEye" aria-label="Visa lösenord" aria-pressed="false" onclick="const i=document.getElementById('passInput'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-pressed',v);this.setAttribute('aria-label',v?'Dölj lösenord':'Visa lösenord');this.textContent=v?'Dölj':'Visa';i.focus()">Visa</button>
+      </div>
       <button type="submit" class="btn primary" id="loginBtn">Lås upp</button>
       <div class="login-err" id="loginErr"></div>
       <small>Sprotify · ditt privata musikrum</small>
@@ -732,6 +739,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
     <div class="set-sec">
       <h3>Uppspelning</h3>
       <label class="set-row"><span>Crossfade<small id="xfVal">Av</small></span><input type="range" id="setXfade" min="0" max="8" step="1"></label>
+      <label class="set-row"><span>Jämn volym<small>Låga låtar höjs, starka dämpas</small></span><input type="checkbox" id="setNorm" class="sw"></label>
       <label class="set-row"><span>Hastighet<small id="rateVal">1×</small></span><input type="range" id="setRate" min="0.5" max="2" step="0.05"></label>
       <div class="set-row"><span>Sovtimer<small id="sleepVal">Av</small></span><div class="chips" id="sleepChips"><button data-sl="0">Av</button><button data-sl="15">15 min</button><button data-sl="30">30 min</button><button data-sl="60">60 min</button><button data-sl="end">Efter låten</button></div></div>
     </div>
@@ -906,7 +914,7 @@ const state = {
   isPlaying: false, shuffle: store.get('sp_shuffle', false), repeat: store.get('sp_repeat', 'off'), smart: store.get('sp_smart', true),
   volume: store.get('sp_vol', 0.8), muted: false,
 };
-const settings = Object.assign({ lang: 'sv', xfade: 0, eq: [0, 0, 0, 0, 0], viz: 'bars', karaoke: true, rate: 1 }, store.get('sp_settings', {}));
+const settings = Object.assign({ lang: 'sv', xfade: 0, eq: [0, 0, 0, 0, 0], viz: 'bars', karaoke: true, rate: 1, norm: true }, store.get('sp_settings', {}));
 const saveSettings = () => store.set('sp_settings', settings);
 const audio = $('audio');
 const durations = new Map();
@@ -1158,6 +1166,11 @@ function viewHome() {
   let h = `<h1 class="greet">${greeting()}</h1>`;
   if (!all.length && !state.playlists.length) return h + emptyHTML('Ditt bibliotek är tomt', 'Ladda upp dina första låtar så dyker de upp här.');
   h += `<div class="quick-grid" id="quickGrid">${quick.map(quickTile).join('')}</div>`;
+  const played = all.filter(t => plays[t.id]);
+  const last = [...played].sort((a, b) => plays[b.id][1] - plays[a.id][1]).slice(0, 14);
+  const often = [...played].sort((a, b) => plays[b.id][0] - plays[a.id][0] || plays[b.id][1] - plays[a.id][1]).slice(0, 14);
+  if (last.length) { lists.lastPlayed = { ids: last.map(t => t.id), src: 'lastPlayed' }; h += section('Nyligen spelat', `<div class="shelf">${last.map((t, i) => trackCard(t, 'lastPlayed', i)).join('')}</div>`); }
+  if (often.length > 2) { lists.often = { ids: often.map(t => t.id), src: 'often' }; h += section('Spelas ofta', `<div class="shelf">${often.map((t, i) => trackCard(t, 'often', i)).join('')}</div>`); }
   const recent = [...all].reverse().slice(0, 14);
   if (recent.length) { lists.recent = { ids: recent.map(t => t.id), src: 'recent' }; h += section('Senast uppladdat', `<div class="shelf">${recent.map((t, i) => trackCard(t, 'recent', i)).join('')}</div>`); }
   if (state.playlists.length) h += section('Dina spellistor', `<div class="shelf">${state.playlists.map(plCard).join('')}</div>`, `<a data-nav="library">Visa alla</a>`);
@@ -1265,8 +1278,10 @@ function onScroll() {
 }
 
 /* ═════════════ PLAYBACK ═════════════ */
-let actx = null, analyser = null, freq = null, eqNodes = [], boost = null;
+let actx = null, analyser = null, freq = null, eqNodes = [], boost = null, comp = null, makeup = null;
 const EQ_F = [60, 250, 1000, 4000, 12000];
+// Off = ratio 1 (compressor does nothing), so the graph never has to be rewired.
+const applyNorm = () => { if (!comp) return; const on = settings.norm; comp.threshold.value = on ? -24 : 0; comp.ratio.value = on ? 4 : 1; makeup.gain.value = on ? 1.4 : 1; };
 const setEq = (i, db) => { settings.eq[i] = db; if (eqNodes[i]) eqNodes[i].gain.setTargetAtTime(db, actx.currentTime, .05); };
 function setupGraph() {
   if (analyser || corsFallback) return;
@@ -1277,7 +1292,9 @@ function setupGraph() {
     analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .8;
     eqNodes = EQ_F.map((f, i) => { const b = actx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === EQ_F.length - 1 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; b.gain.value = settings.eq[i] || 0; return b; });
     boost = actx.createGain(); boost.gain.value = boostVol();
-    eqNodes.reduce((a, b) => (a.connect(b), b), src).connect(boost); boost.connect(analyser); analyser.connect(actx.destination);
+    comp = actx.createDynamicsCompressor(); comp.knee.value = 30; comp.attack.value = .01; comp.release.value = .25;
+    makeup = actx.createGain(); applyNorm();
+    eqNodes.reduce((a, b) => (a.connect(b), b), src).connect(comp); comp.connect(makeup); makeup.connect(boost); boost.connect(analyser); analyser.connect(actx.destination);
     freq = new Uint8Array(analyser.frequencyBinCount);
     if (actx.state === 'suspended') actx.resume();
   } catch (e) { console.warn('Visualizer ej tillgänglig', e); analyser = null; }
@@ -1349,7 +1366,7 @@ function loadTrack(id, autoplay = true) {
   const t = getTrack(id); if (!t) return;
   state.currentTrackId = id;
   if (corsFallback) audio.removeAttribute('crossorigin');
-  audio.src = t.audio_url; applyRate();
+  audio.src = t.audio_url; applyRate(); counted = null;
   lastP = -1; lastSec = -1;
   $('seekBar').style.setProperty('--p', 0); $('curTime').textContent = '0:00';
   $('durTime').textContent = durations.has(id) ? fmt(durations.get(id)) : '0:00';
@@ -1651,8 +1668,16 @@ function closeOverlays(silent) {
 /* ═════════════ MAIN LOOP ═════════════ */
 let lastP = -1, lastSec = -1;
 // Saved once a second so a reload picks up the same song, spot and queue.
+// A play counts once per load, after 30 s or half the song.
+let counted = null;
+const plays = store.get('sp_plays', {});
+function countPlay() {
+  const id = state.currentTrackId, d = audio.duration;
+  if (!id || counted === id || !(audio.currentTime >= 30 || (d && audio.currentTime >= d / 2))) return;
+  counted = id; const p = plays[id] || [0, 0]; plays[id] = [p[0] + 1, Date.now()]; store.set('sp_plays', plays);
+}
 function saveResume() {
-  if (!state.currentTrackId) return;
+  if (!state.currentTrackId) return; countPlay();
   store.set('sp_resume', { id: state.currentTrackId, t: audio.currentTime, q: state.queue, bq: state.baseQueue, i: state.queueIndex, src: state.source });
 }
 function restoreResume() {
@@ -2153,7 +2178,7 @@ const applyRate = () => { audio.defaultPlaybackRate = audio.playbackRate = setti
 function openSettings() {
   $('setLang').value = settings.lang; $('setXfade').value = settings.xfade; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av';
   $('setRate').value = settings.rate; paintRate();
-  $('setKaraoke').checked = settings.karaoke; paintViz(); paintEq(); paintSleep();
+  $('setKaraoke').checked = settings.karaoke; $('setNorm').checked = settings.norm; paintViz(); paintEq(); paintSleep();
   openModal('settingsModal');
 }
 function setupSettings() {
@@ -2165,6 +2190,7 @@ function setupSettings() {
   $('setXfade').oninput = e => { settings.xfade = +e.target.value; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av'; saveSettings(); };
   $('sleepChips').onclick = e => { const b = e.target.closest('[data-sl]'); if (b) setSleep(b.dataset.sl); };
   $('setViz').onchange = e => { settings.viz = e.target.value; saveSettings(); paintViz(); };
+  $('setNorm').onchange = e => { settings.norm = e.target.checked; applyNorm(); saveSettings(); };
   $('setKaraoke').onchange = e => { settings.karaoke = e.target.checked; saveSettings(); };
   $('setLang').onchange = e => { settings.lang = e.target.value; saveSettings(); applyLang(); };
   $('npVizBtn').onclick = cycleViz; $('npFsBtn').onclick = toggleFullscreen;
@@ -2181,7 +2207,7 @@ const EN = {
   'Ingen låt vald':'No song selected','Välj något att spela':'Pick something to play','Nu spelas':'Now playing','Blanda (S)':'Shuffle (S)','Föregående':'Previous','Spela (mellanslag)':'Play (space)','Nästa':'Next','Upprepa (R)':'Repeat (R)','Upprepa av (R)':'Repeat off (R)','Upprepa en (R)':'Repeat one (R)','Upprepa: av (R)':'Repeat: off (R)','Upprepa: alla (R)':'Repeat: all (R)','Upprepa: en låt (R)':'Repeat: one song (R)','Upprepa: av':'Repeat: off','Upprepa: alla':'Repeat: all','Upprepa: en låt':'Repeat: one song','Smart uppspelning (A)':'Smart play (A)','Kö (Q)':'Queue (Q)','Låttext (L)':'Lyrics (L)','Nu spelas – helskärm (F)':'Now playing (F)','Ljud av/på (M)':'Mute (M)','Stäng (Esc)':'Close (Esc)','Stäng':'Close',
   'Låttext':'Lyrics','Helskärm':'Fullscreen','Helskärm (H)':'Fullscreen (H)','Byt visualiserare (V)':'Change visualizer (V)','Staplar':'Bars','Cirkel':'Circle','Partiklar':'Particles',
   'Kö':'Queue','Spelas nu':'Now playing','Näst på tur':'Next up','Ta bort ur kön':'Remove from queue','Kön är tom. Spela något för att fylla den.':'The queue is empty. Play something to fill it.','Inget mer i kön. Smart uppspelning väljer nästa låt.':'Nothing else queued. Smart play will pick the next song.','Inget mer i kön.':'Nothing else queued.',
-  'Inställningar':'Settings','Allmänt':'General','Språk':'Language','Uppspelning':'Playback','Crossfade':'Crossfade','Hastighet':'Speed','Dela länk':'Share link','Länk kopierad':'Link copied','Av':'Off','Sovtimer':'Sleep timer','Efter låten':'After this song','Stoppar efter låten':'Stops after this song','Equalizer':'Equalizer','Platt':'Flat','Bas':'Bass','Röst':'Vocal','Diskant':'Treble','Fest':'Party','Visning':'Display','Visualiserare':'Visualizer','Karaoke-läge':'Karaoke mode','Fyller i synkad text ord för ord':'Fills in synced lyrics word by word','Kortkommandon':'Keyboard shortcuts',
+  'Inställningar':'Settings','Allmänt':'General','Språk':'Language','Uppspelning':'Playback','Crossfade':'Crossfade','Hastighet':'Speed','Jämn volym':'Even volume','Låga låtar höjs, starka dämpas':'Quiet songs go up, loud ones down','Nyligen spelat':'Recently played','Spelas ofta':'Played often','Dela länk':'Share link','Länk kopierad':'Link copied','Av':'Off','Sovtimer':'Sleep timer','Efter låten':'After this song','Stoppar efter låten':'Stops after this song','Equalizer':'Equalizer','Platt':'Flat','Bas':'Bass','Röst':'Vocal','Diskant':'Treble','Fest':'Party','Visning':'Display','Visualiserare':'Visualizer','Karaoke-läge':'Karaoke mode','Fyller i synkad text ord för ord':'Fills in synced lyrics word by word','Kortkommandon':'Keyboard shortcuts',
   'Mellanslag':'Space','Spela / pausa':'Play / pause','Spola 5 s':'Seek 5 s','Förra / nästa låt':'Previous / next song','Volym':'Volume','Blanda':'Shuffle','Upprepa':'Repeat','Ljud av':'Mute','Byt visualiserare':'Change visualizer','Karaoke':'Karaoke',
   'Equalizern kan inte styra den här ljudfilen (servern tillåter inte ljudanalys).':'The equalizer can\'t control this audio file (the server blocks audio analysis).',
   'Spela':'Play','Spela härnäst':'Play next','Lägg till i spellista':'Add to playlist','Ny spellista…':'New playlist…','Ta bort från spellistan':'Remove from playlist','Visa låttext':'Show lyrics','Redigera':'Edit','Ta bort låt':'Delete song','Redigera detaljer':'Edit details','Ta bort spellista':'Delete playlist','Fler alternativ':'More options','Öppna':'Open',
