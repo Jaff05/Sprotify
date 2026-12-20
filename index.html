@@ -416,7 +416,7 @@ body:not(.is-playing) .eq i{animation-play-state:paused}
   .pill-btn span{display:none}
   .pill-btn{width:40px;padding:0;justify-content:center}
   .player{grid-template-columns:minmax(0,1fr) auto;padding:0 12px;background:#121212}
-  .np-right,#shuffleBtn,#repeatBtn,#smartBtn{display:none}
+  .np-right,#shuffleBtn,#smartBtn{display:none}
   .np-center{width:auto}
   .controls{gap:8px}
   .seek-row{position:absolute;left:0;right:0;top:-8px}
@@ -464,6 +464,62 @@ body.is-playing .np-thumb{transform:scale(calc(1 + var(--beat)*.06));box-shadow:
 body.is-playing .np-art .cov{transform:scale(calc(1 + var(--beat)*.025))}
 body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,.25)}
 @media (max-width:820px){.hdr-title,#sfxBtn{display:none}#uploadBtn{position:static}.greet{font-size:38px}}
+
+/* ── QUEUE / SETTINGS / VIZ / KARAOKE ── */
+#setBtn{position:absolute;right:188px}
+@media (max-width:820px){#setBtn{position:static}}
+.queue-panel{position:fixed;top:8px;right:8px;bottom:calc(var(--player-h) + 8px);width:min(360px,calc(100vw - 16px));z-index:90;background:var(--panel);border-radius:var(--r);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.5);transform:translateX(calc(100% + 20px));transition:transform .4s var(--ease)}
+.queue-panel.open{transform:none}
+.q-head{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 8px}
+.q-head h2{font-family:var(--f-sub);font-size:20px;font-weight:800}
+.q-body{overflow-y:auto;padding:0 8px 16px;flex:1}
+.q-label{font-size:13px;font-weight:700;color:var(--muted);padding:14px 8px 6px}
+.q-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;cursor:grab;transition:background .15s,opacity .15s}
+.q-item:hover{background:var(--hover)}
+.q-item.now{cursor:default}.q-item.now .q-t{color:var(--green)}
+.q-item.drag{opacity:.35}
+.q-item.over{box-shadow:inset 0 2px 0 var(--green)}
+.q-item .cov{width:40px;height:40px;border-radius:4px;flex-shrink:0}
+.q-txt{flex:1;min-width:0}.q-t,.q-a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-t{font-weight:600}.q-a{font-size:12px;color:var(--muted);margin-top:2px}
+.q-x{opacity:0;color:var(--muted)}.q-item:hover .q-x{opacity:1}.q-x:hover{color:#fff}
+.q-empty{color:var(--muted);padding:8px;font-size:13px}
+.set-modal{padding-bottom:28px}
+.set-sec{padding:16px 0;border-top:1px solid var(--line)}
+.set-sec:first-of-type{border-top:0;padding-top:0}
+.set-sec h3{font-family:var(--f-sub);font-size:15px;font-weight:700;margin-bottom:12px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;font-size:14px}
+.set-row>span small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.set-row .inp{width:auto;min-width:150px;margin:0;padding:8px 10px}
+.set-row input[type=range]{width:200px;accent-color:var(--green)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{height:30px;padding:0 12px;border-radius:999px;background:var(--elev2);font-size:12px;font-weight:600;transition:background .15s,color .15s}
+.chips button:hover{background:#353a42}.chips button.on{background:#fff;color:#000}
+.eqb{display:flex;justify-content:space-between;gap:8px;margin:18px 0 6px;padding:14px 16px;background:#202020;border-radius:8px}
+.eqb label{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--muted);flex:1}
+.eqb .sl{position:relative;width:24px;height:120px}
+.eqb .sl input{position:absolute;left:50%;top:50%;width:120px;height:20px;margin:0;transform:translate(-50%,-50%) rotate(-90deg);accent-color:var(--green)}
+.eqb b{font-size:11px;color:#fff;font-weight:600;min-width:34px;text-align:center}
+.set-note{display:block;color:var(--dim);font-size:12px;margin-top:6px}
+.sw{appearance:none;width:40px;height:22px;border-radius:99px;background:#555;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.sw:checked{background:var(--green)}.sw:checked::after{transform:translateX(18px)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:13px;color:var(--muted)}
+.keys kbd{display:inline-block;min-width:24px;margin-right:8px;padding:2px 7px;border-radius:4px;background:var(--elev2);color:#fff;font-family:inherit;font-size:11px;font-weight:600;line-height:18px;text-align:center}
+#vizCanvas.full{height:100%}
+.np-bg{animation:npPan 38s ease-in-out infinite alternate}
+@keyframes npPan{0%{transform:scale(1.1) translate(0,0) rotate(0)}100%{transform:scale(1.28) translate(4%,-3%) rotate(4deg)}}
+.np-blobs{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.55}
+.np-blobs::before,.np-blobs::after{content:'';position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px)}
+.np-blobs::before{background:rgb(var(--np));left:-20vmax;top:-25vmax;animation:blobA 26s ease-in-out infinite alternate}
+.np-blobs::after{background:rgb(var(--np2,var(--np)));right:-25vmax;bottom:-30vmax;animation:blobB 31s ease-in-out infinite alternate}
+@keyframes blobA{to{transform:translate(35vmax,25vmax) scale(1.2)}}
+@keyframes blobB{to{transform:translate(-30vmax,-20vmax) scale(.85)}}
+#npOverlay:fullscreen{bottom:0}
+#npOverlay:fullscreen .np-art{width:min(52vh,520px)}
+.karaoke .lyr-line.active .w{color:rgba(255,255,255,.38);transition:color .18s,text-shadow .3s}
+.karaoke .lyr-line.active .w.on{color:#fff;text-shadow:0 0 22px rgba(255,255,255,.45)}
+@media (prefers-reduced-motion:reduce){.np-bg,.np-blobs::before,.np-blobs::after{animation:none}}
 
 /* ── TYPE + LOGIN v2 ── */
 .greet,.pl-title,.login-hello h1,.np-big-title,.empty h3,.logo{font-family:var(--f-head);letter-spacing:-.02em}
@@ -589,6 +645,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
         <input id="searchInput" type="text" placeholder="Vad vill du lyssna på?" autocomplete="off" spellcheck="false">
         <button class="search-clear" id="searchClear" type="button" title="Rensa"><i data-ic="close" data-s="18"></i></button>
       </label>
+ <button class="icon-btn" id="setBtn" title="Inställningar (,)"><i data-ic="gear" data-s="20"></i></button>
       <button class="icon-btn" id="sfxBtn" title="Ljudeffekter på/av" aria-pressed="true"></button>
       <button class="pill-btn" id="uploadBtn" title="Ladda upp musik"><i data-ic="upload" data-s="18"></i><span>Ladda upp</span></button>
     </header>
@@ -621,6 +678,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
     </div>
   </div>
   <div class="np-right">
+    <button class="ctl" id="queueBtn" title="Kö (Q)"><i data-ic="queue" data-s="18"></i></button>
     <button class="ctl" id="lyricsBtn" title="Låttext (L)"><i data-ic="mic" data-s="18"></i></button>
     <button class="ctl" id="npBtn" title="Nu spelas – helskärm (F)"><i data-ic="expand" data-s="18"></i></button>
     <button class="ctl" id="muteBtn" title="Ljud av/på (M)"></button>
@@ -630,7 +688,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
 
 <!-- NOW PLAYING -->
 <section class="overlay" id="npOverlay" aria-hidden="true">
-  <div class="np-bg" id="npBg"></div>
+  <div class="np-bg" id="npBg"></div><div class="np-blobs" aria-hidden="true"></div>
   <canvas id="vizCanvas"></canvas>
   <button class="ov-close" data-close-ov title="Stäng (Esc)"><i data-ic="down" data-s="22"></i></button>
   <div class="np-stage">
@@ -641,7 +699,7 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
       <canvas id="waveCanvas"></canvas>
       <div class="np-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
     </div>
-    <div class="np-actions"><button class="btn" id="npLyricsBtn"><i data-ic="mic" data-s="16"></i>Låttext</button></div>
+    <div class="np-actions"><button class="btn" id="npLyricsBtn"><i data-ic="mic" data-s="16"></i>Låttext</button><button class="btn" id="npVizBtn" title="Byt visualiserare (V)"><i data-ic="smart" data-s="16"></i><span id="npVizName">Staplar</span></button><button class="btn" id="npFsBtn" title="Helskärm (H)"><i data-ic="expand" data-s="16"></i>Helskärm</button></div>
   </div>
 </section>
 
@@ -650,6 +708,51 @@ body.is-playing .play-btn{box-shadow:0 0 0 calc(var(--beat)*6px) rgba(30,215,96,
   <button class="ov-close" data-close-ov title="Stäng (Esc)"><i data-ic="down" data-s="22"></i></button>
   <div class="lyr-scroll" id="lyrScroll"><div class="lyr-inner" id="lyrInner"></div></div>
 </section>
+
+<!-- QUEUE -->
+<aside class="queue-panel" id="queuePanel" aria-hidden="true">
+  <div class="q-head"><h2>Kö</h2><button class="icon-btn" id="queueClose" title="Stäng"><i data-ic="close" data-s="20"></i></button></div>
+  <div class="q-body" id="queueBody"></div>
+</aside>
+
+<!-- SETTINGS -->
+<div class="modal-ov" id="settingsModal">
+  <div class="modal wide set-modal">
+    <div class="modal-head"><h2>Inställningar</h2><button class="icon-btn" data-close><i data-ic="close" data-s="20"></i></button></div>
+    <div class="set-sec">
+      <h3>Allmänt</h3>
+      <label class="set-row"><span>Språk</span><select id="setLang" class="inp"><option value="sv">Svenska</option><option value="en">English</option></select></label>
+    </div>
+    <div class="set-sec">
+      <h3>Uppspelning</h3>
+      <label class="set-row"><span>Crossfade<small id="xfVal">Av</small></span><input type="range" id="setXfade" min="0" max="8" step="1"></label>
+      <div class="set-row"><span>Sovtimer<small id="sleepVal">Av</small></span><div class="chips" id="sleepChips"><button data-sl="0">Av</button><button data-sl="15">15 min</button><button data-sl="30">30 min</button><button data-sl="60">60 min</button><button data-sl="end">Efter låten</button></div></div>
+    </div>
+    <div class="set-sec">
+      <h3>Equalizer</h3>
+      <div class="chips" id="eqPresets"><button data-eq="flat">Platt</button><button data-eq="bass">Bas</button><button data-eq="vocal">Röst</button><button data-eq="treble">Diskant</button><button data-eq="loud">Fest</button></div>
+      <div class="eqb" id="eqBands"></div>
+      <small class="set-note" id="eqNote"></small>
+    </div>
+    <div class="set-sec">
+      <h3>Visning</h3>
+      <label class="set-row"><span>Visualiserare</span><select id="setViz" class="inp"><option value="bars">Staplar</option><option value="circle">Cirkel</option><option value="particles">Partiklar</option></select></label>
+      <label class="set-row"><span>Karaoke-läge<small>Fyller i synkad text ord för ord</small></span><input type="checkbox" id="setKaraoke" class="sw"></label>
+    </div>
+    <div class="set-sec">
+      <h3>Kortkommandon</h3>
+      <div class="keys">
+        <span><kbd>Mellanslag</kbd>Spela / pausa</span><span><kbd>← →</kbd>Spola 5 s</span>
+        <span><kbd>Shift ← →</kbd>Förra / nästa låt</span><span><kbd>↑ ↓</kbd>Volym</span>
+        <span><kbd>S</kbd>Blanda</span><span><kbd>R</kbd>Upprepa</span>
+        <span><kbd>L</kbd>Låttext</span><span><kbd>F</kbd>Nu spelas</span>
+        <span><kbd>H</kbd>Helskärm</span><span><kbd>Q</kbd>Kö</span>
+        <span><kbd>V</kbd>Byt visualiserare</span><span><kbd>K</kbd>Karaoke</span>
+        <span><kbd>M</kbd>Ljud av</span><span><kbd>,</kbd>Inställningar</span>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- UPLOAD MODAL -->
 <div class="modal-ov" id="uploadModal">
@@ -779,6 +882,7 @@ const P = {
   menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
   smart:'M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.95 2.55L22.5 16.5l-2.55.95L19 20l-.95-2.55L15.5 16.5l2.55-.95L19 13zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8-1.8-.7 1.8-.7L5 15z',
   queue:'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 0 0 16 14c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
+  gear:'M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z',
   chev:'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z', check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   speaker:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z'
 };
@@ -794,6 +898,8 @@ const state = {
   isPlaying: false, shuffle: store.get('sp_shuffle', false), repeat: store.get('sp_repeat', 'off'), smart: store.get('sp_smart', true),
   volume: store.get('sp_vol', 0.8), muted: false,
 };
+const settings = Object.assign({ lang: 'sv', xfade: 0, eq: [0, 0, 0, 0, 0], viz: 'bars', karaoke: true }, store.get('sp_settings', {}));
+const saveSettings = () => store.set('sp_settings', settings);
 const audio = $('audio');
 const durations = new Map();
 let lists = {};          // key -> { ids, src }
@@ -847,7 +953,7 @@ function extractColor(url) {
 async function colorFor(item) { if (!item) return HOME_HERO; if (item.liked) return [80, 56, 180]; return (await extractColor(item.cover_url)) || colorFromName(item.name || item.title || ''); }
 const setHero = rgb => root.style.setProperty('--hero', rgb.join(' '));
 let npColor = [46, 40, 70];
-const setNp = rgb => { npColor = rgb; root.style.setProperty('--np', rgb.join(' ')); };
+const setNp = rgb => { npColor = rgb; root.style.setProperty('--np', rgb.join(' ')); const [h, s, l] = rgbToHsl(...rgb); root.style.setProperty('--np2', hslToRgb((h + 50) % 360, Math.min(.8, s + .15), l).join(' ')); };
 
 /* ═════════════ COVERS ═════════════ */
 function coverHTML(item, cls = '') {
@@ -1130,7 +1236,8 @@ function syncModesUI() {
   $('smartBtn').classList.toggle('active', state.smart);
   document.querySelectorAll('[data-act="shuffle"]').forEach(b => b.classList.toggle('active', state.shuffle));
   const r = $('repeatBtn'); r.classList.toggle('active', state.repeat !== 'off'); r.classList.toggle('one', state.repeat === 'one');
-  r.title = { off: 'Upprepa (R)', all: 'Upprepa en (R)', one: 'Upprepa av (R)' }[state.repeat];
+  r.title = { off: 'Upprepa: av (R)', all: 'Upprepa: alla (R)', one: 'Upprepa: en låt (R)' }[state.repeat];
+  audio.loop = state.repeat === 'one'; // native loop: no reliance on 'ended' + play(), which browsers can block
 }
 
 /* ═════════════ NAVIGATION ═════════════ */
@@ -1149,7 +1256,9 @@ function onScroll() {
 }
 
 /* ═════════════ PLAYBACK ═════════════ */
-let actx = null, analyser = null, freq = null;
+let actx = null, analyser = null, freq = null, eqNodes = [];
+const EQ_F = [60, 250, 1000, 4000, 12000];
+const setEq = (i, db) => { settings.eq[i] = db; if (eqNodes[i]) eqNodes[i].gain.setTargetAtTime(db, actx.currentTime, .05); };
 function setupGraph() {
   if (analyser || corsFallback) return;
   try {
@@ -1157,13 +1266,41 @@ function setupGraph() {
     actx = new AC();
     const src = actx.createMediaElementSource(audio);
     analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .8;
-    src.connect(analyser); analyser.connect(actx.destination);
+    eqNodes = EQ_F.map((f, i) => { const b = actx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === EQ_F.length - 1 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; b.gain.value = settings.eq[i] || 0; return b; });
+    eqNodes.reduce((a, b) => (a.connect(b), b), src).connect(analyser); analyser.connect(actx.destination);
     freq = new Uint8Array(analyser.frequencyBinCount);
     if (actx.state === 'suspended') actx.resume();
   } catch (e) { console.warn('Visualizer ej tillgänglig', e); analyser = null; }
 }
 const targetVol = () => state.muted ? 0 : state.volume;
-let fadeTok = 0;
+let fadeTok = 0, xfadeIn = 0, xfading = false;
+// Crossfade: the outgoing song keeps playing in a throwaway <audio> (outside the EQ graph) while the main element starts the next one.
+function hasNext() { return state.queueIndex + 1 < state.queue.length || state.repeat === 'all' || (state.smart && state.tracks.some(t => !state.queue.includes(t.id))); }
+function startCrossfade() {
+  xfading = true;
+  const ms = settings.xfade * 1000, old = new Audio(audio.currentSrc || audio.src);
+  old.currentTime = audio.currentTime; old.volume = audio.volume;
+  const go = () => {
+    const v0 = old.volume, t0 = performance.now();
+    const iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); old.volume = v0 * (1 - k); if (k >= 1) { clearInterval(iv); old.pause(); old.removeAttribute('src'); } }, 40);
+    xfadeIn = ms; nextTrack(true); xfading = false;
+  };
+  old.addEventListener('playing', go, { once: true });
+  old.play().catch(() => { xfading = false; });
+}
+/* sleep timer */
+let sleepAt = 0, sleepEnd = false, sleeping = false;
+function setSleep(v) {
+  sleepAt = 0; sleepEnd = false;
+  if (v === 'end') sleepEnd = true; else if (+v > 0) sleepAt = Date.now() + v * 60000;
+  if (typeof paintSleep === 'function') paintSleep();
+  toast(v === 'end' ? 'Sovtimer: stoppar efter låten' : +v > 0 ? `Sovtimer: ${v} min` : 'Sovtimer: av');
+}
+function sleepStop() {
+  sleepAt = 0; sleepEnd = false; sleeping = false; if (typeof paintSleep === 'function') paintSleep();
+  state.isPlaying = false; syncPlayingUI(); updateMSState();
+  fadeVolume(0, 0, () => { audio.pause(); audio.volume = targetVol(); });
+}
 function fadeVolume(to, ms, done) {
   const tok = ++fadeTok;
   if (document.hidden || ms <= 0) { audio.volume = to; done && done(); return; }
@@ -1176,7 +1313,7 @@ async function playAudio() {
   fadeTok++; audio.volume = 0;
   try { await audio.play(); }
   catch (e) { if (e.name !== 'AbortError') { console.warn(e); state.isPlaying = false; syncPlayingUI(); audio.volume = targetVol(); } return; }
-  state.isPlaying = true; fadeVolume(targetVol(), 220); syncPlayingUI(); updateMSState();
+  state.isPlaying = true; fadeVolume(targetVol(), xfadeIn || 220); xfadeIn = 0; syncPlayingUI(); updateMSState();
 }
 function pauseAudio() { state.isPlaying = false; syncPlayingUI(); fadeVolume(0, 160, () => { audio.pause(); audio.volume = targetVol(); }); updateMSState(); }
 function togglePlay() {
@@ -1247,7 +1384,7 @@ function toggleShuffle() {
   }
   syncModesUI(); toast(state.shuffle ? 'Blanda: på' : 'Blanda: av');
 }
-function cycleRepeat() { state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat]; store.set('sp_repeat', state.repeat); syncModesUI(); }
+function cycleRepeat() { state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat]; store.set('sp_repeat', state.repeat); syncModesUI(); toast({ off: 'Upprepa: av', all: 'Upprepa: alla', one: 'Upprepa: en låt' }[state.repeat]); }
 function playNext(id) {
   if (!state.currentTrackId) { playList([id], 0, 'single'); return; }
   state.queue.splice(state.queueIndex + 1, 0, id);
@@ -1302,7 +1439,7 @@ function setupAudio() {
     const id = state.currentTrackId; if (!id || !isFinite(audio.duration)) return;
     durations.set(id, audio.duration); $('durTime').textContent = fmt(audio.duration); $('npDur').textContent = fmt(audio.duration); paintDur(id);
   });
-  audio.addEventListener('ended', () => nextTrack(true));
+  audio.addEventListener('ended', () => { if (sleepEnd) return sleepStop(); nextTrack(true); });
   audio.addEventListener('play', () => { if (!state.isPlaying) { state.isPlaying = true; syncPlayingUI(); } });
   audio.addEventListener('pause', () => { if (state.isPlaying && !audio.ended) { state.isPlaying = false; syncPlayingUI(); } });
   audio.addEventListener('playing', () => { $('playBtn').classList.remove('loading'); if (audio.getAttribute('crossorigin') !== null) setupGraph(); });
@@ -1405,6 +1542,9 @@ function drawViz(t) {
   }
   bassS += (bass - bassS) * .25;
   const L = npColor.map(v => Math.round(v + (255 - v) * .45));
+  c.classList.toggle('full', settings.viz !== 'bars');
+  if (settings.viz === 'circle') return drawCircle(x, w, h, M, L);
+  if (settings.viz === 'particles') return drawParticles(x, w, h, bass, L);
   const g = x.createLinearGradient(0, h, 0, 0);
   g.addColorStop(0, `rgba(${L},.5)`); g.addColorStop(1, `rgba(${L},0)`);
   x.fillStyle = g;
@@ -1414,6 +1554,33 @@ function drawViz(t) {
     [M - 1 - i, M + i].forEach(k => { const bx = k * bw + bw * .18, ww = bw * .64; x.beginPath(); if (x.roundRect) x.roundRect(bx, h - bh, ww, bh, [r, r, 0, 0]); else x.rect(bx, h - bh, ww, bh); x.fill(); });
   }
   $('npArt').style.transform = `scale(${1 + bassS * .05})`;
+}
+function artCenter(w, h) { const c = $('vizCanvas').getBoundingClientRect(), a = $('npArt').getBoundingClientRect(), k = w / (c.width || 1); return [(a.left + a.width / 2 - c.left) * k, (a.top + a.height / 2 - c.top) * k, a.width / 2 * k]; }
+function drawCircle(x, w, h, M, L) {
+  const [cx, cy, r0] = artCenter(w, h), r = r0 * (1.08 + bassS * .06), n = M * 2;
+  x.lineCap = 'round'; x.lineWidth = Math.max(2, r * .022); x.strokeStyle = `rgba(${L},.75)`;
+  x.beginPath();
+  for (let k = 0; k < n; k++) {
+    const v = vizCur[k < M ? k : n - 1 - k], a = k / n * Math.PI * 2 - Math.PI / 2, len = 6 + v * r * .55;
+    x.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); x.lineTo(cx + Math.cos(a) * (r + len), cy + Math.sin(a) * (r + len));
+  }
+  x.stroke();
+  x.beginPath(); x.arc(cx, cy, r * .99, 0, Math.PI * 2); x.strokeStyle = `rgba(${L},${.15 + bassS * .5})`; x.lineWidth = 2; x.stroke();
+  $('npArt').style.transform = `scale(${1 + bassS * .05})`;
+}
+const parts = []; let lastBass = 0;
+function drawParticles(x, w, h, bass, L) {
+  const [cx, cy, r0] = artCenter(w, h), kick = bass - lastBass > .06 && bass > .45; lastBass = bass;
+  const spawn = (kick ? 26 : 0) + (state.isPlaying && Math.random() < .5 ? 1 : 0);
+  for (let i = 0; i < spawn && parts.length < 400; i++) { const a = Math.random() * Math.PI * 2, sp = (kick ? 2.5 : .6) + Math.random() * 2.5 * (1 + bass); parts.push({ x: cx + Math.cos(a) * r0, y: cy + Math.sin(a) * r0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, s: 1 + Math.random() * 3 }); }
+  x.fillStyle = `rgb(${L})`;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.x += p.vx * (1 + bassS); p.y += p.vy * (1 + bassS); p.vx *= .985; p.vy *= .985; p.life -= .008;
+    if (p.life <= 0 || p.x < -10 || p.x > w + 10 || p.y < -10 || p.y > h + 10) { parts.splice(i, 1); continue; }
+    x.globalAlpha = p.life * .8; x.beginPath(); x.arc(p.x, p.y, p.s * (1 + bassS * 1.5) * (w / 1000 + .6), 0, Math.PI * 2); x.fill();
+  }
+  x.globalAlpha = 1;
+  $('npArt').style.transform = `scale(${1 + bassS * .07})`;
 }
 
 /* ═════════════ LYRICS ═════════════ */
@@ -1432,12 +1599,19 @@ function renderLyrics(t) {
   const head = `<div class="lyr-head">${coverHTML(t)}<div><b>${esc(t.title)}</b><span>${esc(t.artist || 'Okänd artist')}</span></div></div>`;
   lrc = t.lyrics ? parseLRC(t.lyrics) : null; lrcIdx = -1;
   if (!t.lyrics || !t.lyrics.trim()) { inner.innerHTML = head + `<div class="lyr-empty">Det finns ingen låttext för den här låten än.</div><div class="lyr-note">Högerklicka på låten → Redigera för att lägga till text.</div>`; inner.classList.remove('synced'); return; }
-  if (lrc) { inner.classList.add('synced'); inner.innerHTML = head + lrc.map((l, i) => l.txt ? `<div class="lyr-line" data-i="${i}">${esc(l.txt)}</div>` : `<div class="lyr-line blank" data-i="${i}"></div>`).join(''); }
+  if (lrc) { inner.classList.add('synced'); inner.innerHTML = head + lrc.map((l, i) => l.txt ? `<div class="lyr-line" data-i="${i}">${l.txt.split(/(\s+)/).map(w => w.trim() ? `<span class="w">${esc(w)}</span>` : w).join('')}</div>` : `<div class="lyr-line blank" data-i="${i}"></div>`).join(''); }
   else { inner.classList.remove('synced'); inner.innerHTML = head + t.lyrics.split(/\r?\n/).map(l => l.trim() ? `<div class="lyr-line">${esc(l)}</div>` : '<div class="lyr-line blank"></div>').join(''); }
 }
 function syncLyrics() {
   const now = audio.currentTime + .2; let i = -1;
   for (let k = 0; k < lrc.length; k++) { if (lrc[k].t <= now) i = k; else break; }
+  $('lyrInner').classList.toggle('karaoke', settings.karaoke);
+  if (settings.karaoke && i >= 0) {
+    const el = $('lyrInner').querySelectorAll('.lyr-line')[i], ws = el ? el.querySelectorAll('.w') : [];
+    // shortcut: words are spread evenly over the line (LRC has no per-word times), capped so long gaps don't drag.
+    const span = Math.min((lrc[i + 1] ? lrc[i + 1].t : now + 4) - lrc[i].t, ws.length * .55 + .6), on = Math.ceil((now - lrc[i].t) / span * ws.length);
+    ws.forEach((w, k) => w.classList.toggle('on', k < on));
+  }
   if (i === lrcIdx) return; lrcIdx = i;
   const lines = $('lyrInner').querySelectorAll('.lyr-line');
   lines.forEach((el, k) => { el.classList.toggle('active', k === i); el.classList.toggle('past', k < i); });
@@ -1459,6 +1633,7 @@ function openOverlay(name) {
 function closeOverlays(silent) {
   ['npOverlay', 'lyricsOverlay'].forEach(id => { $(id).classList.remove('open'); $(id).setAttribute('aria-hidden', 'true'); });
   $('npBtn').classList.remove('active'); $('lyricsBtn').classList.remove('active'); ov = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
 /* ═════════════ MAIN LOOP ═════════════ */
@@ -1472,8 +1647,16 @@ function frame(t) {
     const s = Math.floor(audio.currentTime);
     if (s !== lastSec) { lastSec = s; $('curTime').textContent = fmt(audio.currentTime); $('npCur').textContent = fmt(audio.currentTime); }
   }
+  if (d && isFinite(d) && state.isPlaying && !seekDrag) {
+    const left = d - audio.currentTime;
+    if (sleepEnd && left < 4 && !sleeping) { sleeping = true; fadeVolume(0, left * 1000, sleepStop); }
+    else if (!sleepEnd && settings.xfade > 0 && !xfading && left < settings.xfade && left > .3 && state.repeat !== 'one' && d > settings.xfade * 2 && hasNext()) startCrossfade();
+  }
+  if (sleepAt && Date.now() > sleepAt && !sleeping) { sleeping = true; fadeVolume(0, 5000, sleepStop); }
   if (ov === 'np') { drawWave(); drawViz(t); }
   if (ov === 'lyrics' && lrc) syncLyrics();
+  if (qOpen) { const sig = state.queueIndex + ':' + state.queue.join(','); if (sig !== qSig) { qSig = sig; renderQueue(); } }
+  if (sleepAt && t - lastSleepPaint > 1000) { lastSleepPaint = t; paintSleep(); }
 }
 
 /* ═════════════ CONTEXT MENU ═════════════ */
@@ -1843,6 +2026,11 @@ function setupEvents() {
       case 'r': case 'R': cycleRepeat(); break;
       case 'a': case 'A': toggleSmart(); break;
       case '/': e.preventDefault(); $('searchInput').focus(); break;
+      case 'q': case 'Q': toggleQueue(); break;
+      case 'v': case 'V': cycleViz(); break;
+      case 'k': case 'K': settings.karaoke = !settings.karaoke; saveSettings(); toast(settings.karaoke ? 'Karaoke: på' : 'Karaoke: av'); break;
+      case 'h': case 'H': toggleFullscreen(); break;
+      case ',': openSettings(); break;
     }
   });
   const resume = () => { if (actx && actx.state === 'suspended') actx.resume(); };
@@ -1853,12 +2041,153 @@ function handlePlaySrc(src) {
   if (src.startsWith('pl:')) playCollection(src.slice(3));
 }
 
+/* ═════════════ QUEUE ═════════════ */
+let qOpen = false, qSig = '', qDrag = -1, lastSleepPaint = 0;
+function toggleQueue(force) {
+  qOpen = force ?? !qOpen; qSig = '';
+  $('queuePanel').classList.toggle('open', qOpen); $('queuePanel').setAttribute('aria-hidden', !qOpen); $('queueBtn').classList.toggle('active', qOpen);
+}
+function qRow(id, i) {
+  const t = getTrack(id); if (!t) return '';
+  return `<div class="q-item ${i < 0 ? 'now' : ''}" ${i >= 0 ? `draggable="true" data-qi="${i}"` : ''}>${coverHTML(t)}<div class="q-txt"><div class="q-t">${esc(t.title)}</div><div class="q-a">${esc(t.artist || 'Okänd artist')}</div></div>${i >= 0 ? `<button class="icon-btn q-x" data-qx="${i}" title="Ta bort ur kön">${ic('close', 16)}</button>` : ''}</div>`;
+}
+function renderQueue() {
+  const b = $('queueBody'), cur = state.currentTrackId;
+  if (!cur) { b.innerHTML = '<div class="q-empty">Kön är tom. Spela något för att fylla den.</div>'; return; }
+  const rest = state.queue.slice(state.queueIndex + 1);
+  b.innerHTML = '<div class="q-label">Spelas nu</div>' + qRow(cur, -1) + '<div class="q-label">Näst på tur</div>' +
+    (rest.length ? rest.map((id, k) => qRow(id, state.queueIndex + 1 + k)).join('') : `<div class="q-empty">${state.smart ? 'Inget mer i kön. Smart uppspelning väljer nästa låt.' : 'Inget mer i kön.'}</div>`);
+}
+function queueRemove(i) {
+  const [id] = state.queue.splice(i, 1);
+  const bi = state.baseQueue.indexOf(id, Math.max(0, state.baseQueue.indexOf(state.currentTrackId))); if (bi >= 0) state.baseQueue.splice(bi, 1);
+}
+function queueMove(from, to) {
+  if (from === to || to <= state.queueIndex) return;
+  const [id] = state.queue.splice(from, 1); state.queue.splice(to > from ? to - 1 : to, 0, id);
+}
+function setupQueue() {
+  const b = $('queueBody');
+  $('queueBtn').onclick = () => toggleQueue(); $('queueClose').onclick = () => toggleQueue(false);
+  b.addEventListener('click', e => {
+    const x = e.target.closest('[data-qx]'); if (x) { e.stopPropagation(); return queueRemove(+x.dataset.qx); }
+    const it = e.target.closest('[data-qi]'); if (it) { state.queueIndex = +it.dataset.qi; loadTrack(state.queue[state.queueIndex]); }
+  });
+  b.addEventListener('dragstart', e => { const it = e.target.closest('[data-qi]'); if (!it) return; qDrag = +it.dataset.qi; it.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+  b.addEventListener('dragover', e => { const it = e.target.closest('[data-qi]'); if (qDrag < 0 || !it) return; e.preventDefault(); b.querySelectorAll('.over').forEach(x => x.classList.remove('over')); it.classList.add('over'); });
+  b.addEventListener('drop', e => { const it = e.target.closest('[data-qi]'); if (qDrag < 0 || !it) return; e.preventDefault(); queueMove(qDrag, +it.dataset.qi); });
+  b.addEventListener('dragend', () => { qDrag = -1; qSig = ''; });
+}
+// self-check for queue reordering
+(() => { const q = state.queue, qi = state.queueIndex; state.queue = ['a', 'b', 'c', 'd']; state.queueIndex = 0; queueMove(3, 1); console.assert(state.queue.join('') === 'adbc', 'queueMove'); queueMove(1, 3); console.assert(state.queue.join('') === 'abdc', 'queueMove2'); state.queue = q; state.queueIndex = qi; })();
+
+/* ═════════════ VIZ / FULLSCREEN ═════════════ */
+const VIZ = { bars: 'Staplar', circle: 'Cirkel', particles: 'Partiklar' };
+function cycleViz() { const k = Object.keys(VIZ); settings.viz = k[(k.indexOf(settings.viz) + 1) % k.length]; saveSettings(); paintViz(); toast('Visualiserare: ' + VIZ[settings.viz]); }
+function paintViz() { $('npVizName').textContent = VIZ[settings.viz] || VIZ.bars; $('setViz').value = settings.viz; }
+function toggleFullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+  if (ov !== 'np') openOverlay('np'); if (ov !== 'np') return;
+  $('npOverlay').requestFullscreen?.().catch(() => toast('Helskärm stöds inte här', 'err'));
+}
+
+/* ═════════════ SETTINGS ═════════════ */
+const EQ_PRE = { flat: [0, 0, 0, 0, 0], bass: [7, 4, 0, -1, 0], vocal: [-3, -1, 4, 3, 0], treble: [-1, 0, 0, 4, 7], loud: [6, 2, -2, 3, 6] };
+function paintSleep() {
+  const el = $('sleepVal'); if (!el) return;
+  el.textContent = sleepEnd ? 'Stoppar efter låten' : sleepAt ? 'Stoppar om ' + fmt((sleepAt - Date.now()) / 1000) : 'Av';
+  const on = sleepEnd ? 'end' : sleepAt ? null : '0';
+  document.querySelectorAll('#sleepChips button').forEach(b => b.classList.toggle('on', b.dataset.sl === on));
+}
+function paintEq() {
+  document.querySelectorAll('#eqBands input').forEach((r, i) => { r.value = settings.eq[i]; r.parentNode.nextElementSibling.textContent = (settings.eq[i] > 0 ? '+' : '') + settings.eq[i] + ' dB'; });
+  const pre = Object.keys(EQ_PRE).find(k => EQ_PRE[k].every((v, i) => v === settings.eq[i]));
+  document.querySelectorAll('#eqPresets button').forEach(b => b.classList.toggle('on', b.dataset.eq === pre));
+  $('eqNote').textContent = corsFallback ? 'Equalizern kan inte styra den här ljudfilen (servern tillåter inte ljudanalys).' : '';
+}
+function openSettings() {
+  $('setLang').value = settings.lang; $('setXfade').value = settings.xfade; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av';
+  $('setKaraoke').checked = settings.karaoke; paintViz(); paintEq(); paintSleep();
+  openModal('settingsModal');
+}
+function setupSettings() {
+  $('setBtn').onclick = openSettings;
+  $('eqBands').innerHTML = ['60 Hz', '250 Hz', '1 kHz', '4 kHz', '12 kHz'].map((f, i) => `<label><span class="sl"><input type="range" min="-12" max="12" step="1" data-band="${i}" aria-label="${f}"></span><b></b><span>${f}</span></label>`).join('');
+  $('eqBands').addEventListener('input', e => { const i = e.target.dataset.band; if (i == null) return; setEq(+i, +e.target.value); saveSettings(); paintEq(); });
+  $('eqPresets').onclick = e => { const b = e.target.closest('[data-eq]'); if (!b) return; EQ_PRE[b.dataset.eq].forEach((v, i) => setEq(i, v)); saveSettings(); paintEq(); };
+  $('setXfade').oninput = e => { settings.xfade = +e.target.value; $('xfVal').textContent = settings.xfade ? settings.xfade + ' s' : 'Av'; saveSettings(); };
+  $('sleepChips').onclick = e => { const b = e.target.closest('[data-sl]'); if (b) setSleep(b.dataset.sl); };
+  $('setViz').onchange = e => { settings.viz = e.target.value; saveSettings(); paintViz(); };
+  $('setKaraoke').onchange = e => { settings.karaoke = e.target.checked; saveSettings(); };
+  $('setLang').onchange = e => { settings.lang = e.target.value; saveSettings(); applyLang(); };
+  $('npVizBtn').onclick = cycleViz; $('npFsBtn').onclick = toggleFullscreen;
+  $('npOverlay').addEventListener('dblclick', e => { if (!e.target.closest('button,canvas#waveCanvas')) toggleFullscreen(); });
+  paintViz();
+}
+
+/* ═════════════ LANGUAGE ═════════════ */
+// shortcut: translates rendered Swedish text/attributes via a lookup table; new UI strings must be added here.
+const EN = {
+  'Hem':'Home','Sök':'Search','Ditt bibliotek':'Your Library','Skapa spellista':'Create playlist','Alla låtar':'All songs','Spellista':'Playlist','Spellistor':'Playlists','Dina spellistor':'Your playlists','Låtar':'Songs','låt':'song','låtar':'songs','Bläddra':'Browse','Visa alla':'Show all','Ny spellista':'New playlist','Skapa en egen samling':'Make your own collection','Titel':'Title','Artist':'Artist','Omslag':'Cover',
+  'God natt':'Good night','God morgon':'Good morning','God eftermiddag':'Good afternoon','God kväll':'Good evening',
+  'Vad vill du lyssna på?':'What do you want to listen to?','Rensa':'Clear','Meny':'Menu','Ladda upp':'Upload','Ladda upp musik':'Upload music','Ljudeffekter på/av':'Sound effects on/off','Inställningar (,)':'Settings (,)',
+  'Ingen låt vald':'No song selected','Välj något att spela':'Pick something to play','Nu spelas':'Now playing','Blanda (S)':'Shuffle (S)','Föregående':'Previous','Spela (mellanslag)':'Play (space)','Nästa':'Next','Upprepa (R)':'Repeat (R)','Upprepa av (R)':'Repeat off (R)','Upprepa en (R)':'Repeat one (R)','Upprepa: av (R)':'Repeat: off (R)','Upprepa: alla (R)':'Repeat: all (R)','Upprepa: en låt (R)':'Repeat: one song (R)','Upprepa: av':'Repeat: off','Upprepa: alla':'Repeat: all','Upprepa: en låt':'Repeat: one song','Smart uppspelning (A)':'Smart play (A)','Kö (Q)':'Queue (Q)','Låttext (L)':'Lyrics (L)','Nu spelas – helskärm (F)':'Now playing (F)','Ljud av/på (M)':'Mute (M)','Stäng (Esc)':'Close (Esc)','Stäng':'Close',
+  'Låttext':'Lyrics','Helskärm':'Fullscreen','Helskärm (H)':'Fullscreen (H)','Byt visualiserare (V)':'Change visualizer (V)','Staplar':'Bars','Cirkel':'Circle','Partiklar':'Particles',
+  'Kö':'Queue','Spelas nu':'Now playing','Näst på tur':'Next up','Ta bort ur kön':'Remove from queue','Kön är tom. Spela något för att fylla den.':'The queue is empty. Play something to fill it.','Inget mer i kön. Smart uppspelning väljer nästa låt.':'Nothing else queued. Smart play will pick the next song.','Inget mer i kön.':'Nothing else queued.',
+  'Inställningar':'Settings','Allmänt':'General','Språk':'Language','Uppspelning':'Playback','Crossfade':'Crossfade','Av':'Off','Sovtimer':'Sleep timer','Efter låten':'After this song','Stoppar efter låten':'Stops after this song','Equalizer':'Equalizer','Platt':'Flat','Bas':'Bass','Röst':'Vocal','Diskant':'Treble','Fest':'Party','Visning':'Display','Visualiserare':'Visualizer','Karaoke-läge':'Karaoke mode','Fyller i synkad text ord för ord':'Fills in synced lyrics word by word','Kortkommandon':'Keyboard shortcuts',
+  'Mellanslag':'Space','Spela / pausa':'Play / pause','Spola 5 s':'Seek 5 s','Förra / nästa låt':'Previous / next song','Volym':'Volume','Blanda':'Shuffle','Upprepa':'Repeat','Ljud av':'Mute','Byt visualiserare':'Change visualizer','Karaoke':'Karaoke',
+  'Equalizern kan inte styra den här ljudfilen (servern tillåter inte ljudanalys).':'The equalizer can\'t control this audio file (the server blocks audio analysis).',
+  'Spela':'Play','Spela härnäst':'Play next','Lägg till i spellista':'Add to playlist','Ny spellista…':'New playlist…','Ta bort från spellistan':'Remove from playlist','Visa låttext':'Show lyrics','Redigera':'Edit','Ta bort låt':'Delete song','Redigera detaljer':'Edit details','Ta bort spellista':'Delete playlist','Fler alternativ':'More options','Öppna':'Open',
+  'Avbryt':'Cancel','Spara':'Save','Ta bort':'Delete','Är du säker?':'Are you sure?','Ta bort låt?':'Delete song?','Namn':'Name','Beskrivning':'Description','Min spellista':'My playlist','Lägg till en valfri beskrivning':'Add an optional description','Välj bild':'Choose image','Byt omslag':'Change cover','Välj omslag':'Choose cover','Redigera låt':'Edit song','Klistra in texten här…':'Paste the lyrics here…','Namnlös':'Untitled',
+  'Dra och släpp ljudfiler här':'Drag and drop audio files here','eller klicka för att välja · MP3, WAV, M4A, FLAC, OGG':'or click to choose · MP3, WAV, M4A, FLAC, OGG','Tips: "Artist - Titel.mp3" fyller i artisten automatiskt':'Tip: "Artist - Title.mp3" fills in the artist automatically','Namn på ny spellista':'Name of new playlist','T.ex. Sommarkvällar':'E.g. Summer nights','Släpp för att ladda upp':'Drop to upload','Ljudfiler läggs till i Sprotify':'Audio files are added to Sprotify','+ Skapa ny spellista…':'+ Create new playlist…','+ Lägg till låttext':'+ Add lyrics','− Dölj låttext':'− Hide lyrics','Låttext (valfritt, LRC stöds)':'Lyrics (optional, LRC supported)',
+  'Det finns ingen låttext för den här låten än.':'There are no lyrics for this song yet.','Högerklicka på låten → Redigera för att lägga till text.':'Right-click the song → Edit to add lyrics.','Välj en låt för att se texten.':'Pick a song to see the lyrics.',
+  'Det är tomt här':'It\'s empty here','Ditt bibliotek är tomt':'Your library is empty','Ladda upp dina första låtar så dyker de upp här.':'Upload your first songs and they\'ll show up here.','Ladda upp låtar eller högerklicka på en låt för att lägga till den i den här spellistan.':'Upload songs or right-click a song to add it to this playlist.','Kontrollera stavningen eller prova ett annat sökord.':'Check the spelling or try another search.','Hela ditt bibliotek, samlat på ett ställe.':'Your whole library, in one place.',
+  'Spelas härnäst':'Playing next','Spellistan är tom':'The playlist is empty','Spela en låt först':'Play a song first','Borttagen från spellistan':'Removed from playlist','Låten sparades':'Song saved','Låten togs bort':'Song deleted','Ändringar sparade':'Changes saved','Kunde inte spara':'Couldn\'t save','Kunde inte spara låten':'Couldn\'t save the song','Kunde inte ta bort låten':'Couldn\'t delete the song','Kunde inte ladda biblioteket':'Couldn\'t load the library',
+  'Blanda: på':'Shuffle: on','Blanda: av':'Shuffle: off','Smart uppspelning: på':'Smart play: on','Smart uppspelning: av':'Smart play: off','Karaoke: på':'Karaoke: on','Karaoke: av':'Karaoke: off','Sovtimer: av':'Sleep timer: off','Sovtimer: stoppar efter låten':'Sleep timer: stops after this song','Helskärm stöds inte här':'Fullscreen isn\'t supported here',
+  'Okänd artist':'Unknown artist','Okänd':'Unknown',
+};
+const EN_RE = [
+  [/^(\d+) låtar$/, '$1 songs'], [/^(\d+) låt$/, '$1 song'], [/^Spellista · (\d+) låtar$/, 'Playlist · $1 songs'], [/^Spellista · (\d+) låt$/, 'Playlist · $1 song'],
+  [/^Tillagd i (.+)$/, 'Added to $1'], [/^Kunde inte spela "(.+)"$/, 'Couldn\'t play "$1"'], [/^Sovtimer: (\d+) min$/, 'Sleep timer: $1 min'], [/^Stoppar om (.+)$/, 'Stops in $1'],
+  [/^Visualiserare: (.+)$/, m => 'Visualizer: ' + (EN[m.slice(15)] || m.slice(15))], [/(\d+) tim (\d+) min/, '$1 h $2 min'], [/(\d+) min (\d+) sek/, '$1 min $2 s'],
+];
+function toEn(sv) {
+  if (EN[sv]) return EN[sv];
+  for (const [re, to] of EN_RE) if (re.test(sv)) return typeof to === 'function' ? to(sv) : sv.replace(re, to);
+  return null;
+}
+const trNodes = new Set();
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const raw = n.nodeValue, key = raw.trim(); if (!key || n.parentNode?.closest?.('script,style,.lyr-inner,.q-t,.q-a,.np-title,.np-big-title,.card-name')) return;
+    const en = toEn(key); if (en) { n.__sv = raw; n.nodeValue = raw.replace(key, en); trNodes.add(n); }
+    return;
+  }
+  if (n.nodeType !== 1) return;
+  for (const a of ['title', 'placeholder', 'aria-label']) { const v = n.getAttribute(a), en = v && toEn(v); if (en) { (n.__sv ||= {})[a] = v; n.setAttribute(a, en); trNodes.add(n); } }
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let c; while ((c = w.nextNode())) { if (c.nodeType === 3) trNode(c); else for (const a of ['title', 'placeholder', 'aria-label']) { const v = c.getAttribute(a), en = v && toEn(v); if (en) { (c.__sv ||= {})[a] = v; c.setAttribute(a, en); trNodes.add(c); } } }
+}
+let langObs = null;
+function applyLang() {
+  document.documentElement.lang = settings.lang;
+  if (settings.lang === 'en') {
+    trNode(document.body);
+    if (!langObs) { langObs = new MutationObserver(ms => ms.forEach(m => m.type === 'attributes' ? trNode(m.target) : m.addedNodes.forEach(trNode))); }
+    langObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'placeholder'] });
+  } else {
+    langObs && langObs.disconnect();
+    trNodes.forEach(n => { if (n.nodeType === 3) n.nodeValue = n.__sv; else for (const a in n.__sv) n.setAttribute(a, n.__sv[a]); delete n.__sv; });
+    trNodes.clear();
+  }
+}
+console.assert(toEn('12 låtar') === '12 songs' && toEn('Spellista · 1 låt') === 'Playlist · 1 song' && toEn('xyz') === null, 'i18n');
+
 /* ═════════════ BOOT ═════════════ */
 (function boot() {
   hydrateIcons();
   $('nowThumb').innerHTML = coverHTML({ name: 'Sprotify' }) + `<span class="exp">${ic('expand', 20)}</span>`;
   audio.volume = state.volume; paintVol(); syncModesUI();
-  setupAudio(); setupEvents(); setupMediaSession();
+  setupAudio(); setupEvents(); setupMediaSession(); setupQueue(); setupSettings(); applyLang();
   requestAnimationFrame(frame);
   let ok = false; try { ok = sessionStorage.getItem('sp_ok') === '1'; } catch {}
   if (ok) unlock(); else setTimeout(() => $('passInput').focus(), 100);
