@@ -1384,7 +1384,7 @@ function toggleShuffle() {
   }
   syncModesUI(); toast(state.shuffle ? 'Blanda: på' : 'Blanda: av');
 }
-function cycleRepeat() { state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat]; store.set('sp_repeat', state.repeat); syncModesUI(); toast({ off: 'Upprepa: av', all: 'Upprepa: alla', one: 'Upprepa: en låt' }[state.repeat]); }
+function cycleRepeat() { state.repeat = { off: 'one', one: 'all', all: 'off' }[state.repeat]; store.set('sp_repeat', state.repeat); syncModesUI(); toast({ off: 'Upprepa: av', all: 'Upprepa: alla', one: 'Upprepa: en låt' }[state.repeat]); }
 function playNext(id) {
   if (!state.currentTrackId) { playList([id], 0, 'single'); return; }
   state.queue.splice(state.queueIndex + 1, 0, id);
