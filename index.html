@@ -194,7 +194,7 @@ svg{display:block;flex-shrink:0}
 .pl-title{font-size:clamp(36px,6.4vw,92px);font-weight:800;letter-spacing:-.045em;line-height:1;margin:8px 0 12px;word-break:break-word}
 .pl-title.long{font-size:clamp(30px,4.4vw,60px)}
 .pl-desc{color:rgba(255,255,255,.72);margin-bottom:8px}
-.pl-sub{font-size:14px;color:rgba(255,255,255,.85);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl-sub{font-size:14px;color:rgba(255,255,255,.85)}
 .pl-sub b{color:#fff}
 .pl-sub .dot{width:22px;height:22px}
 .action-bar{display:flex;align-items:center;gap:20px;padding:12px 0 24px}
@@ -1278,7 +1278,7 @@ function drawViz(t) {
   bassS += (bass - bassS) * .25;
   const L = npColor.map(v => Math.round(v + (255 - v) * .45));
   const g = x.createLinearGradient(0, h, 0, 0);
-  g.addColorStop(0, `rgba(${L},.75)`); g.addColorStop(1, `rgba(${L},0)`);
+  g.addColorStop(0, `rgba(${L},.5)`); g.addColorStop(1, `rgba(${L},0)`);
   x.fillStyle = g;
   const total = M * 2, bw = w / total;
   for (let i = 0; i < M; i++) {
