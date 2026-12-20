@@ -2261,7 +2261,7 @@ console.assert(toEn('12 låtar') === '12 songs' && toEn('Spellista · 1 låt') =
 (function boot() {
   hydrateIcons();
   $('nowThumb').innerHTML = coverHTML({ name: 'Sprotify' }) + `<span class="exp">${ic('expand', 20)}</span>`;
-  audio.volume = state.volume; paintVol(); syncModesUI();
+  audio.volume = targetVol(); paintVol(); syncModesUI(); // targetVol: sparad boost-volym kan vara >1
   setupAudio(); setupEvents(); setupMediaSession(); setupQueue(); setupSettings(); applyLang();
   requestAnimationFrame(frame);
   let ok = false; try { ok = sessionStorage.getItem('sp_ok') === '1'; } catch {}
